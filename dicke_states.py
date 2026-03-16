@@ -3,7 +3,8 @@ import matplotlib.pyplot as plt
 import scipy
 
 # main classes and functions
-from qiskit import QuantumRegister, QuantumCircuit, Aer, execute
+from qiskit import QuantumRegister, QuantumCircuit, transpile #execute
+import qiskit_aer as Aer
 
 # gates
 from qiskit.circuit.library import RYGate
@@ -47,9 +48,10 @@ def test_circuit_qasm(qc, figsize=(12, 4)):
 
     #################################
 
-    backend = Aer.get_backend("qasm_simulator")
+    simulator = Aer.AerSimulator();
+    transpiled_qc = transpile(qc, simulator)
 
-    job = execute(qc, backend, shots=1e5, seed_simulator=42)
+    job = simulator.run(transpiled_qc, shots=1e5, seed_simulator=42)
     results = job.result()
     counts = results.get_counts()
     
@@ -67,9 +69,11 @@ def test_circuit_sv(qc, print_stuff=False, figsize=(12, 4)):
     optionally, prints the statevector components as well as the probabilities.
     '''
 
-    backend = Aer.get_backend("statevector_simulator")
+    
+    simulator = Aer.AerSimulator(method="statevector");
+    transpiled_qc = transpile(qc, simulator)
 
-    job = execute(qc, backend, seed_simulator=42)
+    job = simulator.run(transpiled_qc, shots=1e5, seed_simulator=42)
     results = job.result()
     counts = results.get_counts()
     
@@ -105,13 +109,13 @@ def gate_i(n, draw=False):
     
     qc_i = QuantumCircuit(2)
 
-    qc_i.cnot(0, 1)
+    qc_i.cx(0, 1)
 
     theta = 2*np.arccos(np.sqrt(1/n))
     cry = RYGate(theta).control(ctrl_state="1")
     qc_i.append(cry, [1, 0])
 
-    qc_i.cnot(0, 1)
+    qc_i.cx(0, 1)
 
     ####################################
 
@@ -143,13 +147,13 @@ def gate_ii_l(l, n, draw=False):
 
     qc_ii = QuantumCircuit(3)
 
-    qc_ii.cnot(0, 2)
+    qc_ii.cx(0, 2)
 
     theta = 2*np.arccos(np.sqrt(l/n))
     ccry = RYGate(theta).control(num_ctrl_qubits = 2, ctrl_state="11")
     qc_ii.append(ccry, [2, 1, 0])
 
-    qc_ii.cnot(0, 2)
+    qc_ii.cx(0, 2)
 
     ####################################
 
@@ -229,7 +233,7 @@ def first_block(n, k, l, draw=False):
         idxs_scs = idxs_scs[n_first:]
         
         # applying identity to first qubits
-        qc_first_block.i(qr[:n_first])
+        qc_first_block.id(qr[:n_first])
 
     if n_last !=0:
         
@@ -239,7 +243,7 @@ def first_block(n, k, l, draw=False):
         qc_first_block.append(gate_scs_nk(l, k), idxs_scs)
     
         # applying identity to last qubits
-        qc_first_block.i(qr[-n_last:])
+        qc_first_block.id(qr[-n_last:])
     
     else:
         
@@ -290,7 +294,7 @@ def second_block(n, k, l, draw=False):
         # appending SCS_{n, k} to appropriate indices
         qc_second_block.append(gate_scs_nk(l, l-1), idxs_scs)
     
-        qc_second_block.i(qr[-n_last:])
+        qc_second_block.id(qr[-n_last:])
     
     else:
         
